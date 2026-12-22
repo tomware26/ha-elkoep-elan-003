@@ -46,7 +46,7 @@ python3 /config/custom_components/elan/elan_generate_config.py
 
 1. The script will connect to your eLAN unit and create a proposed configuration file named **`elan_config.yaml.proposal`**.
 2. Review the generated entities in `elan_config.yaml.proposal` and adjust names or settings if needed.
-3. Rename the file to **`elan_config.yaml`** (keep it inside `/config/custom_components/elan/elan_config.yaml`).
+3. Rename the file to **`elan_config.yaml`** and move it to **`/config/elan_config.yaml`**.
 
 ### 3. Include the Package in `configuration.yaml`
 Add the following lines to your `configuration.yaml` file so Home Assistant loads the generated entities:
@@ -54,7 +54,7 @@ Add the following lines to your `configuration.yaml` file so Home Assistant load
 ```yaml
 homeassistant:
   packages:
-    elan: !include custom_components/elan/elan_config.yaml
+    elan: !include elan_config.yaml
 ```
 
 4. **Restart Home Assistant** to apply the changes.
