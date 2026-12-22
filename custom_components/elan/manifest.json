@@ -1,0 +1,11 @@
+{
+  "domain": "elan",
+  "name": "ElkoEP eLAN-RF-003",
+  "codeowners": ["@tomware26"],
+  "config_flow": false,
+  "documentation": "https://github.com",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com",
+  "requirements": [],
+  "version": "1.0.0"
+}

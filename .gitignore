@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.elan_cookie
+.elan_cache.json
+elan_config.yaml
+elan_config.yaml.proposal
+elan_map.json
