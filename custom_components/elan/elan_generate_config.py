@@ -165,6 +165,15 @@ for dev_id in devs.keys():
             f"        device_class: temperature",
             f"        state: \"{{{{ (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('temperature') }}}}\"",
         ])
+        binary_sensors.extend([
+            f"      - name: '{label} Baterie'",
+            f"        unique_id: elan_{dev_id}_battery",
+            f"        device_class: battery",
+            # eLAN vrací true (OK) / false (vybitá), binární senzor očekává true pro "problem" nebo invertovaně. 
+            # U device_class: battery znamená 'off' = plná baterie, 'on' = vybitá baterie (low battery).
+            # Protože elan vrací true=OK, stav 'on' (vybitá) nastane, když je to 'false'.
+            f"        state: \"{{{{ not (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('battery', true) }}}}\"",
+        ])
     elif dtype == "dimmed light" or ptype == "RFDEL-71B":
         lights.extend([
             f"      - name: '{label}'",
