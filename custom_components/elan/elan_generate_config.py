@@ -24,7 +24,7 @@ lines = [
     "      name: eLAN Data",
     "      unique_id: elan_master_data",
     "      command: python3 /config/custom_components/elan/elan.py state_cached",
-    "      scan_interval: 15",
+    "      scan_interval: 60",
     "      command_timeout: 10",
     "      value_template: '{{ value_json.valve_max }}'",
     "      unit_of_measurement: '%'",
@@ -35,9 +35,12 @@ lines = [
     "",
     "automation:",
     "  - alias: 'eLAN Periodicky dotaz site'",
+    "    mode: single",
     "    trigger:",
     "      - trigger: time_pattern",
-    "        seconds: '/30'",
+    "        minutes: '/1'",
+    "      - trigger: homeassistant",
+    "        event: start",
     "    action:",
     "      - action: shell_command.elan_poll_full",
     "      - action: homeassistant.update_entity",
@@ -74,6 +77,7 @@ for dev_id in devs.keys():
         lines.extend([
             f"      - name: '{label} Požadavek'",
             f"        unique_id: elan_{dev_id}_req",
+            f"        availability: \"{{{{ 'on' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        icon: \"{{{{ 'mdi:fire' if (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('on', false) else 'mdi:fire-off' }}}}\"",
             f"        state: \"{{{{ 'Topí' if (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('on', false) else 'Netopí' }}}}\"",
         ])
@@ -87,17 +91,20 @@ for dev_id in devs.keys():
             f"        unique_id: elan_{dev_id}_temp",
             f"        unit_of_measurement: '°C'",
             f"        device_class: temperature",
+            f"        availability: \"{{{{ 'temperature' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('temperature') }}}}\"",
         ])
         binary_sensors.extend([
             f"      - name: '{label} Topí'",
             f"        unique_id: elan_{dev_id}_heating",
             f"        device_class: heat",
+            f"        availability: \"{{{{ 'heating' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('heating', false) }}}}\"",
         ])
         switches.extend([
             f"      - name: '{label} Zapnuto'",
             f"        unique_id: elan_{dev_id}_power",
+            f"        availability: \"{{{{ 'power' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ ((state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('power', 0) | int(0)) == 1 }}}}\"",
             f"        turn_on:",
             f"          - action: shell_command.elan_set",
@@ -123,6 +130,7 @@ for dev_id in devs.keys():
             f"        min: 5",
             f"        max: 30",
             f"        step: 0.5",
+            f"        availability: \"{{{{ 'requested temperature' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('requested temperature') }}}}\"",
             f"        set_value:",
             f"          - action: shell_command.elan_set_hca_temp",
@@ -137,11 +145,12 @@ for dev_id in devs.keys():
         selects.extend([
             f"      - name: '{label} Režim'",
             f"        unique_id: elan_{dev_id}_mode",
+            f"        availability: \"{{{{ 'controll' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        options: \"{{{{ ['Týdenní rozvrh', 'Svátky rozvrh', 'Manuálně (držet)', 'Manuálně (do změny)'] }}}}\"",
             f"        state: >-",
-            f"          {{% set dev_data = state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{'controll': 1}}) %}}",
-            f"          {{% set c = dev_data.get('controll', 1) | int(1) %}}",
-            f"          {{{{ {{1: 'Týdenní rozvrh', 2: 'Svátky rozvrh', 3: 'Manuálně (držet)', 4: 'Manuálně (do změny)'}}.get(c, 'Týdenní rozvrh') }}}}",
+            f"          {{% set dev_data = state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}}) %}}",
+            f"          {{% set c = dev_data.get('controll') | int(0) %}}",
+            f"          {{{{ {{1: 'Týdenní rozvrh', 2: 'Svátky rozvrh', 3: 'Manuálně (držet)', 4: 'Manuálně (do změny)'}}.get(c, 'unknown') }}}}",
             f"        select_option:",
             f"          - action: shell_command.elan_set",
             f"            data:",
@@ -158,28 +167,29 @@ for dev_id in devs.keys():
             f"      - name: '{label} Ventil'",
             f"        unique_id: elan_{dev_id}_valve",
             f"        unit_of_measurement: '%'",
+            f"        availability: \"{{{{ 'open valve' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('open valve') }}}}\"",
             f"      - name: '{label} Teplota'",
             f"        unique_id: elan_{dev_id}_temp",
             f"        unit_of_measurement: '°C'",
             f"        device_class: temperature",
+            f"        availability: \"{{{{ 'temperature' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('temperature') }}}}\"",
         ])
         binary_sensors.extend([
             f"      - name: '{label} Baterie'",
             f"        unique_id: elan_{dev_id}_battery",
             f"        device_class: battery",
-            # eLAN vrací true (OK) / false (vybitá), binární senzor očekává true pro "problem" nebo invertovaně. 
-            # U device_class: battery znamená 'off' = plná baterie, 'on' = vybitá baterie (low battery).
-            # Protože elan vrací true=OK, stav 'on' (vybitá) nastane, když je to 'false'.
+            f"        availability: \"{{{{ 'battery' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ not (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('battery', true) }}}}\"",
         ])
     elif dtype == "dimmed light" or ptype == "RFDEL-71B":
         lights.extend([
             f"      - name: '{label}'",
             f"        unique_id: elan_{dev_id}_light",
+            f"        availability: \"{{{{ 'brightness' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ ((state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('brightness', 0) | int(0)) > 0 }}}}\"",
-            f"        level: \"{{{{ ((state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('brightness', 0) | int(0)) * 2.55 | round(0) }}}}\"",
+            f"        level: \"{{{{ (((state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('brightness', 0) | int(0)) * 2.55) | round(0) | int }}}}\"",
             f"        turn_on:",
             f"          - action: shell_command.elan_set",
             f"            data:",
@@ -200,7 +210,7 @@ for dev_id in devs.keys():
             f"          - action: shell_command.elan_set",
             f"            data:",
             f"              device_id: '{dev_id}'",
-            f"              payload: '{{{{ {{\"brightness\": ((brightness / 2.55) | round(0) | int)}} | tojson }}}}'",
+            f"              payload: '{{{{ {{\"brightness\": (((brightness / 2.55) | round(-1) | int))}} | tojson }}}}'",
             f"          - action: homeassistant.update_entity",
             f"            target:",
             f"              entity_id: sensor.elan_data",
@@ -209,6 +219,7 @@ for dev_id in devs.keys():
         switches.extend([
             f"      - name: '{label}'",
             f"        unique_id: elan_{dev_id}_switch",
+            f"        availability: \"{{{{ 'on' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('on', false) }}}}\"",
             f"        turn_on:",
             f"          - action: shell_command.elan_set",
@@ -233,6 +244,7 @@ for dev_id in devs.keys():
             f"        unique_id: elan_{dev_id}_temp",
             f"        unit_of_measurement: '°C'",
             f"        device_class: temperature",
+            f"        availability: \"{{{{ 'temperature' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('temperature') }}}}\"",
         ])
     elif ptype == "RFTI-10B":
@@ -241,11 +253,13 @@ for dev_id in devs.keys():
             f"        unique_id: elan_{dev_id}_temp_in",
             f"        unit_of_measurement: '°C'",
             f"        device_class: temperature",
+            f"        availability: \"{{{{ 'temperature IN' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('temperature IN') }}}}\"",
             f"      - name: '{label} OUT'",
             f"        unique_id: elan_{dev_id}_temp_out",
             f"        unit_of_measurement: '°C'",
             f"        device_class: temperature",
+            f"        availability: \"{{{{ 'temperature OUT' in (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})) }}}}\"",
             f"        state: \"{{{{ (state_attr('sensor.elan_data', 'devices')['{dev_id}'] | default({{}})).get('temperature OUT') }}}}\"",
         ])
 
